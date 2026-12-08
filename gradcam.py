@@ -7,8 +7,11 @@ import torch.nn.functional as F
 class GradCAM:
     def __init__(self, model, layer):
         self.model, self.acts, self.grads = model, None, None
-        layer.register_forward_hook(lambda m, i, o: setattr(self, "acts", o))
-        layer.register_full_backward_hook(lambda m, gi, go: setattr(self, "grads", go[0]))
+        layer.register_forward_hook(self._hook)
+
+    def _hook(self, module, inp, out):
+        self.acts = out
+        out.register_hook(lambda g: setattr(self, "grads", g))
 
     def __call__(self, x, cls=None):
         self.model.zero_grad()
